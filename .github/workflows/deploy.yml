@@ -1,0 +1,64 @@
+name: CI/CD Deploy to GitHub Pages
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Kiểm tra mã nguồn (CI)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Kiểm tra đủ 3 file bắt buộc
+        run: |
+          for file in index.html style.css script.js; do
+            if [ ! -f "$file" ]; then
+              echo "LỖI: Thiếu file $file"
+              exit 1
+            fi
+          done
+          echo "OK: Đã có đủ 3 file index.html, style.css, script.js"
+
+      - name: Kiểm tra thẻ <title> trong index.html
+        run: |
+          if ! grep -qi "<title>" index.html || ! grep -qi "</title>" index.html; then
+            echo "LỖI: File index.html thiếu thẻ <title>!"
+            exit 1
+          fi
+          echo "OK: File index.html có thẻ <title>"
+
+  deploy:
+    name: Triển khai lên GitHub Pages (CD)
+    needs: check
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout source code
+        uses: actions/checkout@v4
+
+      - name: Cấu hình GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Đóng gói artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "."
+
+      - name: Deploy lên GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
