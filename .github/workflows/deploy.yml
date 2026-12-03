@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Kiểm tra đủ 3 file bắt buộc
         run: |
@@ -49,15 +49,21 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - name: Checkout source code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
+
+      - name: Chuẩn bị thư mục website
+        run: |
+          mkdir -p _site
+          cp index.html style.css script.js _site/
+          ls -la _site
 
       - name: Cấu hình GitHub Pages
         uses: actions/configure-pages@v5
 
       - name: Đóng gói artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v4
         with:
-          path: "."
+          path: "_site"
 
       - name: Deploy lên GitHub Pages
         id: deployment
